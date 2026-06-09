@@ -21,7 +21,7 @@ Arguments: `<a> <b> [steps]`.
 
 - **Hemiolia** — the feeling of 3 inside 2 (or 3:2 overlays) shows up all over Baroque dance rhythm.
 - **Schumann’s manic tuplets** — not “classical classical,” but the same math: independent periodicities that refuse to line up politely.
-- **Conducting nightmares** — lcm is why your downbeat returns when it returns.
+- **Conducting nightmares** — lcm is why the downbeat returns when it returns.
 
 ---
 
