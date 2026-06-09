@@ -1,0 +1,21 @@
+{
+  "name": "polyrhythm-lcm",
+  "version": "0.1.0",
+  "private": false,
+  "description": "ASCII polyrhythms from pulse math — LCM, attacks, and practice grids.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "start": "tsx src/main.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
