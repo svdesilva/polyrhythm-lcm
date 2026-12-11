@@ -13,7 +13,7 @@ npm install
 npm run start -- 3 4 24
 ```
 
-Arguments: `<a> <b> [steps]`.
+Arguments: `<a> <b> [steps]`. Without `steps` it prints two full cycles, with `|` marking where each cycle starts again. Run `npm test` for the unit tests.
 
 ---
 
