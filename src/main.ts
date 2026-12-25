@@ -1,5 +1,5 @@
 import { euclidean, intervals, onsets, rotate, show } from "./euclidean.js";
-import { grid, lcm } from "./rhythm.js";
+import { grid, lcm, resultant } from "./rhythm.js";
 
 const USAGE = [
   "Usage:",
@@ -21,11 +21,14 @@ const printGrid = (args: string[]): void => {
   const lines = [
     `Polyrhythm ${a} against ${b} (LCM cycle = ${g.cycle} pulses)`,
     "",
-    "● top voice  ·  ○ bottom voice  ·  ! simultaneous attack  ·  | new cycle",
+    "● top voice  ·  ○ bottom voice  ·  ! simultaneous attack  ·  ◆ resultant (either voice)  ·  | new cycle",
     "",
     `A : ${g.top}`,
     `B : ${g.bottom}`,
     `! : ${g.together}`,
+    `R : ${g.resultant}`,
+    "",
+    `Resultant rhythm (pulses between attacks, one cycle): ${resultant(a, b).join("-")}`,
     "",
     "Why LCM matters: simultaneous attacks occur every lcm(a,b) pulses — the mathematical 'bar length' of the pattern.",
   ];
