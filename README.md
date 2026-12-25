@@ -13,7 +13,7 @@ npm install
 npm run start -- 3 4 24
 ```
 
-Arguments: `<a> <b> [steps]`, `<a>:<b>:<c>... [steps]` for three or more voices, or `euclid <k> <n> [rotation]` (see below). Without `steps` it prints two full cycles, with `|` marking where each cycle starts again. Add `--midi <file>` to any of them to get a MIDI file as well, and `--beats <n>` to choose how the counting chart divides the cycle. Run `npm test` for the unit tests.
+Arguments: `<a> <b> [steps]`, `<a>:<b>:<c>... [steps]` for three or more voices, `euclid <k> <n> [rotation]` or `necklace <a> [<b>]` (see below). Without `steps` it prints two full cycles, with `|` marking where each cycle starts again. Add `--midi <file>` to any of them to get a MIDI file as well, and `--beats <n>` to choose how the counting chart divides the cycle. Run `npm test` for the unit tests.
 
 ---
 
@@ -82,6 +82,28 @@ Durations between onsets: 3-3-2
 ```
 
 The optional rotation starts the cycle on a later pulse, which is how many related rhythms turn out to be the same necklace heard from a different downbeat: `euclid 5 16 6` prints the bossa nova clave, `●··●··●···●··●··` (3-3-4-3-3). The gaps between onsets only ever take two neighbouring values, `floor(n/k)` and `ceil(n/k)`, which is what "maximally even" means.
+
+---
+
+## Necklaces: is it the same rhythm?
+
+A cyclic rhythm heard from a different downbeat is the same **necklace**, and one played backwards is the same **bracelet** (Toussaint's terms, from combinatorics). `necklace <a> [<b>]` finds a rhythm's canonical rotation and says how two rhythms relate. Patterns can be written as `x..x..x.`, as durations `3-3-2`, or as `E(3,8)` / `E(5,16,6)`.
+
+```text
+$ npm run start -- necklace x..x..x...x.x... 'E(5,16)'
+● onset  ·  rest
+
+A : ●··●··●···●·●···   durations 3-3-4-2-4, 5 onsets in 16 pulses
+    canonical rotation ●·●···●··●··●··· (start at pulse 10)
+B : ●··●··●··●··●···   durations 3-3-3-3-4, 5 onsets in 16 pulses, Euclidean E(5,16)
+    canonical rotation ●··●··●··●··●··· (start at pulse 0)
+
+Different necklaces: no rotation or reflection of A gives B.
+```
+
+That settles a classic question: the son clave is *not* a Euclidean rhythm, though the bossa nova clave is (`necklace 3-3-4-3-3 'E(5,16)'` answers "same necklace, B is A heard from pulse 10"). Other things to try: the 2-3 son clave is the 3-2 clave rotated by eight pulses (`necklace x..x..x...x.x... ..x.x...x..x..x.`), and `necklace 1-2-4 2-1-4` is a pair of mirror images, the same bracelet but different necklaces. A single pattern reports whether it reads the same backwards, which the tresillo, the cinquillo, the bossa nova and the son clave all do.
+
+The canonical rotation is the one that starts on an onset with the shortest gaps first, so every rotation of a rhythm has the same canonical form; "Euclidean" means the pattern is some rotation of E(k, n) for its own k and n. `parsePattern`, `canonical`, `rotationsTo`, `mirror`, `isEuclidean` and `compare(a, b)` are exported from `src/necklace.ts`.
 
 ---
 
