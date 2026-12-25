@@ -13,7 +13,30 @@ npm install
 npm run start -- 3 4 24
 ```
 
-Arguments: `<a> <b> [steps]`. Without `steps` it prints two full cycles, with `|` marking where each cycle starts again. Run `npm test` for the unit tests.
+Arguments: `<a> <b> [steps]`, or `euclid <k> <n> [rotation]` (see below). Without `steps` it prints two full cycles, with `|` marking where each cycle starts again. Run `npm test` for the unit tests.
+
+---
+
+## Euclidean rhythms
+
+`euclid <k> <n> [rotation]` spreads **k onsets as evenly as possible over n pulses** using Bjorklund's algorithm, the same remainder-passing steps as Euclid's gcd. Godfried Toussaint showed in 2005 that a surprising number of traditional rhythms are exactly these patterns: E(3,8) is the Cuban tresillo, E(5,8) the cinquillo, E(7,12) the West African bell, and E(5,16) started on its third onset is the bossa nova clave.
+
+```bash
+npm run start -- euclid 3 8
+```
+
+```text
+Euclidean rhythm E(3,8): 3 onsets spread as evenly as possible over 8 pulses
+
+● onset  ·  rest  ·  | new cycle
+
+E : ●··●··●·|●··●··●·
+
+Onsets at pulses: 0, 3, 6
+Durations between onsets: 3-3-2
+```
+
+The optional rotation starts the cycle on a later pulse, which is how many related rhythms turn out to be the same necklace heard from a different downbeat: `euclid 5 16 6` prints the bossa nova clave, `●··●··●···●··●··` (3-3-4-3-3). The gaps between onsets only ever take two neighbouring values, `floor(n/k)` and `ceil(n/k)`, which is what "maximally even" means.
 
 ---
 
