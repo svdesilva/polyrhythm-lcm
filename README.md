@@ -17,6 +17,28 @@ Arguments: `<a> <b> [steps]`, or `euclid <k> <n> [rotation]` (see below). Withou
 
 ---
 
+## Resultant rhythm
+
+Under the two voices the grid prints the **resultant**: a mark wherever either voice attacks, which is the single rhythm you actually hear (and the one to tap when learning the polyrhythm). Joseph Schillinger catalogued these; the durations between attacks always fill exactly one LCM cycle and read the same backwards.
+
+```text
+$ npm run start -- 3 4
+Polyrhythm 3 against 4 (LCM cycle = 12 pulses)
+
+● top voice  ·  ○ bottom voice  ·  ! simultaneous attack  ·  ◆ resultant (either voice)  ·  | new cycle
+
+A : ●··●··●··●··|●··●··●··●··
+B : ○···○···○···|○···○···○···
+! : !           |!           
+R : ◆··◆◆·◆·◆◆··|◆··◆◆·◆·◆◆··
+
+Resultant rhythm (pulses between attacks, one cycle): 3-1-2-2-1-3
+```
+
+The classic one is 3 against 2: `2-1-1-2`, the "nice cup of tea" pattern pianists tap when learning triplets against duplets; 4 against 3 is `3-1-2-2-1-3` ("pass the golden butter").
+
+---
+
 ## Euclidean rhythms
 
 `euclid <k> <n> [rotation]` spreads **k onsets as evenly as possible over n pulses** using Bjorklund's algorithm, the same remainder-passing steps as Euclid's gcd. Godfried Toussaint showed in 2005 that a surprising number of traditional rhythms are exactly these patterns: E(3,8) is the Cuban tresillo, E(5,8) the cinquillo, E(7,12) the West African bell, and E(5,16) started on its third onset is the bossa nova clave.
