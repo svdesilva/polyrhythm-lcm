@@ -1,4 +1,6 @@
+import { writeFileSync } from "node:fs";
 import { euclidean, intervals, onsets, rotate, show } from "./euclidean.js";
+import { DRUM_NOTES, type MidiVoice, toMidi } from "./midi.js";
 import { VOICE_MARKS, lcmAll, polyGrid, resultant } from "./rhythm.js";
 
 const USAGE = [
@@ -6,7 +8,53 @@ const USAGE = [
   "  polyrhythm-lcm <a> <b> [steps]        a against b, two full cycles by default",
   "  polyrhythm-lcm <a>:<b>:<c>... [steps] three or more voices, e.g. 3:4:5",
   "  polyrhythm-lcm euclid <k> <n> [rot]   k onsets spread evenly over n pulses, rotated left by rot",
+  "",
+  "Options (any command):",
+  "  --midi <file.mid>   also write the pattern as a MIDI file, one cycle per bar of 4/4",
+  "  --bpm <n>           tempo of the MIDI file (default 120)",
+  "  --bars <n>          bars to write (default 2)",
 ].join("\n");
+
+interface Options {
+  midi?: string;
+  bpm: number;
+  bars: number;
+}
+
+/** Split `--midi file --bpm n --bars n` off the positional arguments. */
+const parseOptions = (args: string[]): { positional: string[]; options: Options } => {
+  const positional: string[] = [];
+  const options: Options = { bpm: 120, bars: 2 };
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i]!;
+    const value = args[i + 1];
+    if (arg === "--midi" && value !== undefined) options.midi = value;
+    else if (arg === "--bpm" && value !== undefined) options.bpm = Number(value);
+    else if (arg === "--bars" && value !== undefined) options.bars = Number(value);
+    else if (arg.startsWith("--")) throw new Error(`Bad option: ${arg}\n${USAGE}`);
+    else {
+      positional.push(arg);
+      continue;
+    }
+    i += 1;
+  }
+  if (!(options.bpm > 0) || !isPositiveInt(options.bars)) throw new Error(USAGE);
+  return { positional, options };
+};
+
+/** Write the voices as a MIDI file and say what went in it. */
+const exportMidi = (voices: MidiVoice[], pulsesPerBar: number, options: Options): void => {
+  if (options.midi === undefined) return;
+  const { bpm, bars } = options;
+  writeFileSync(options.midi, toMidi(voices, { pulsesPerBar, bars, bpm }));
+  const barSeconds = 240 / bpm;
+  const onsetCount = voices.reduce((n, v) => n + v.onsets.length, 0) * bars;
+  console.log("");
+  console.log(
+    `Wrote ${options.midi}: ${bars} bar${bars === 1 ? "" : "s"} of 4/4 at ${bpm} bpm, ${pulsesPerBar} pulses per bar ` +
+      `(${(barSeconds / pulsesPerBar).toFixed(3)} s each, ${barSeconds.toFixed(2)} s per cycle), ${onsetCount} notes on the drum channel.`,
+  );
+};
 
 const toInts = (raw: string[]): number[] => raw.map((x) => Number(x));
 
@@ -19,7 +67,7 @@ const parseVoices = (args: string[]): { voices: number[]; steps: string | undefi
   return { voices: [a, b], steps: args[2] };
 };
 
-const printGrid = (args: string[]): void => {
+const printGrid = (args: string[], options: Options): void => {
   const { voices, steps: rawSteps } = parseVoices(args);
   if (voices.length < 2 || voices.length > VOICE_MARKS.length || !voices.every(isPositiveInt)) throw new Error(USAGE);
   // By default show two full cycles, so the repeat is visible.
@@ -48,9 +96,14 @@ const printGrid = (args: string[]): void => {
     `Why LCM matters: all ${voices.length === 2 ? "" : voices.length + " "}voices attack together every lcm(${voices.join(", ")}) pulses — the mathematical 'bar length' of the pattern.`,
   ];
   console.log(lines.join("\n"));
+  exportMidi(
+    voices.map((n, i) => ({ note: DRUM_NOTES[i]!, onsets: Array.from({ length: g.cycle / n }, (_, j) => j * n) })),
+    g.cycle,
+    options,
+  );
 };
 
-const printEuclid = (args: string[]): void => {
+const printEuclid = (args: string[], options: Options): void => {
   const [k, n, r = 0] = toInts(args);
   if (k === undefined || n === undefined || !isPositiveInt(n) || !Number.isInteger(k) || k < 0 || k > n || !Number.isInteger(r)) {
     throw new Error(USAGE);
@@ -69,12 +122,13 @@ const printEuclid = (args: string[]): void => {
     `Durations between onsets: ${intervals(pattern).join("-") || "none"}`,
   ];
   console.log(lines.join("\n"));
+  exportMidi([{ note: DRUM_NOTES[0]!, onsets: onsets(pattern) }], n, options);
 };
 
 const main = (): void => {
-  const args = process.argv.slice(2);
-  if (args[0] === "euclid") printEuclid(args.slice(1));
-  else printGrid(args);
+  const { positional: args, options } = parseOptions(process.argv.slice(2));
+  if (args[0] === "euclid") printEuclid(args.slice(1), options);
+  else printGrid(args, options);
 };
 
 try {
