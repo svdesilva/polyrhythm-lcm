@@ -1,4 +1,5 @@
 import { writeFileSync } from "node:fs";
+import { countingChart, defaultBeats, subdivisionName } from "./counting.js";
 import { euclidean, intervals, onsets, rotate, show } from "./euclidean.js";
 import { DRUM_NOTES, type MidiVoice, toMidi } from "./midi.js";
 import { VOICE_MARKS, lcmAll, polyGrid, resultant } from "./rhythm.js";
@@ -13,12 +14,14 @@ const USAGE = [
   "  --midi <file.mid>   also write the pattern as a MIDI file, one cycle per bar of 4/4",
   "  --bpm <n>           tempo of the MIDI file (default 120)",
   "  --bars <n>          bars to write (default 2)",
+  "  --beats <n>         beats per cycle for the counting chart (default: the fastest voice, or 4)",
 ].join("\n");
 
 interface Options {
   midi?: string;
   bpm: number;
   bars: number;
+  beats?: number;
 }
 
 /** Split `--midi file --bpm n --bars n` off the positional arguments. */
@@ -31,6 +34,7 @@ const parseOptions = (args: string[]): { positional: string[]; options: Options 
     if (arg === "--midi" && value !== undefined) options.midi = value;
     else if (arg === "--bpm" && value !== undefined) options.bpm = Number(value);
     else if (arg === "--bars" && value !== undefined) options.bars = Number(value);
+    else if (arg === "--beats" && value !== undefined) options.beats = Number(value);
     else if (arg.startsWith("--")) throw new Error(`Bad option: ${arg}\n${USAGE}`);
     else {
       positional.push(arg);
@@ -38,7 +42,7 @@ const parseOptions = (args: string[]): { positional: string[]; options: Options 
     }
     i += 1;
   }
-  if (!(options.bpm > 0) || !isPositiveInt(options.bars)) throw new Error(USAGE);
+  if (!(options.bpm > 0) || !isPositiveInt(options.bars) || (options.beats !== undefined && !isPositiveInt(options.beats))) throw new Error(USAGE);
   return { positional, options };
 };
 
@@ -57,6 +61,18 @@ const exportMidi = (voices: MidiVoice[], pulsesPerBar: number, options: Options)
 };
 
 const toInts = (raw: string[]): number[] => raw.map((x) => Number(x));
+
+/** The counting chart for one cycle, with the beat chosen by `--beats` or a default. */
+const countingLines = (voices: { name: string; mark: string; onsets: number[] }[], pulses: number, beats: number): string[] => {
+  if (pulses % beats !== 0) throw new Error(`--beats ${beats} does not divide the cycle of ${pulses} pulses evenly.`);
+  const subdivision = pulses / beats;
+  return [
+    "",
+    `Counting one cycle as ${beats} beat${beats === 1 ? "" : "s"} of ${subdivision} pulse${subdivision === 1 ? "" : "s"} (${subdivisionName(subdivision)}):`,
+    "",
+    ...countingChart(voices, pulses, beats),
+  ];
+};
 
 const isPositiveInt = (n: number): boolean => Number.isFinite(n) && n > 0 && Number.isInteger(n);
 
@@ -95,9 +111,13 @@ const printGrid = (args: string[], options: Options): void => {
     "",
     `Why LCM matters: all ${voices.length === 2 ? "" : voices.length + " "}voices attack together every lcm(${voices.join(", ")}) pulses — the mathematical 'bar length' of the pattern.`,
   ];
+  const voiceOnsets = voices.map((n) => Array.from({ length: g.cycle / n }, (_, j) => j * n));
+  // By default the fastest voice marks the beat and the others are spoken against it.
+  const beats = options.beats ?? g.cycle / Math.min(...voices);
+  lines.push(...countingLines(voices.map((_, i) => ({ name: names[i]!, mark: VOICE_MARKS[i]!, onsets: voiceOnsets[i]! })), g.cycle, beats));
   console.log(lines.join("\n"));
   exportMidi(
-    voices.map((n, i) => ({ note: DRUM_NOTES[i]!, onsets: Array.from({ length: g.cycle / n }, (_, j) => j * n) })),
+    voices.map((_, i) => ({ note: DRUM_NOTES[i]!, onsets: voiceOnsets[i]! })),
     g.cycle,
     options,
   );
@@ -121,6 +141,7 @@ const printEuclid = (args: string[], options: Options): void => {
     `Onsets at pulses: ${onsets(pattern).join(", ") || "none"}`,
     `Durations between onsets: ${intervals(pattern).join("-") || "none"}`,
   ];
+  lines.push(...countingLines([{ name: "E", mark: "●", onsets: onsets(pattern) }], n, options.beats ?? defaultBeats(n)));
   console.log(lines.join("\n"));
   exportMidi([{ note: DRUM_NOTES[0]!, onsets: onsets(pattern) }], n, options);
 };

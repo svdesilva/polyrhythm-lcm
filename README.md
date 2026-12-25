@@ -13,7 +13,7 @@ npm install
 npm run start -- 3 4 24
 ```
 
-Arguments: `<a> <b> [steps]`, `<a>:<b>:<c>... [steps]` for three or more voices, or `euclid <k> <n> [rotation]` (see below). Without `steps` it prints two full cycles, with `|` marking where each cycle starts again. Add `--midi <file>` to any of them to get a MIDI file as well. Run `npm test` for the unit tests.
+Arguments: `<a> <b> [steps]`, `<a>:<b>:<c>... [steps]` for three or more voices, or `euclid <k> <n> [rotation]` (see below). Without `steps` it prints two full cycles, with `|` marking where each cycle starts again. Add `--midi <file>` to any of them to get a MIDI file as well, and `--beats <n>` to choose how the counting chart divides the cycle. Run `npm test` for the unit tests.
 
 ---
 
@@ -82,6 +82,27 @@ Durations between onsets: 3-3-2
 ```
 
 The optional rotation starts the cycle on a later pulse, which is how many related rhythms turn out to be the same necklace heard from a different downbeat: `euclid 5 16 6` prints the bossa nova clave, `●··●··●···●··●··` (3-3-4-3-3). The gaps between onsets only ever take two neighbouring values, `floor(n/k)` and `ceil(n/k)`, which is what "maximally even" means.
+
+---
+
+## Counting it out loud
+
+Under every grid comes a practice chart: one cycle split into beats, every pulse given the syllable a drummer would say for it, and each voice spelled out in words. The syllables are the Eastman system's: `1 &` for eighths, `1 e & a` for sixteenths, `1 la li` for triplets, `1 ta la ta li ta` for sextuplets.
+
+```text
+$ npm run start -- 3 4
+...
+Counting one cycle as 4 beats of 3 pulses (triplets):
+
+Count : 1  la li 2  la li 3  la li 4  la li
+A     : ●  ·  ·  ●  ·  ·  ●  ·  ·  ●  ·  ·
+B     : ○  ·  ·  ·  ○  ·  ·  ·  ○  ·  ·  ·
+
+A plays on: 1, 2, 3, 4
+B plays on: 1, 2 la, 3 li
+```
+
+That last line is the whole trick for 3 against 4 on the piano: count triplets, and the slow hand lands on **1, 2-la, 3-li**. 2 against 3 gives `1, 2 &` over `1 & 2 & 3 &`; 5 against 4 over sixteenths gives `1, 2 e, 3 &, 4 a`. By default the fastest voice marks the beat and the others are spoken against it; `--beats <n>` chooses another beat (it must divide the cycle). Euclidean rhythms default to four beats when the cycle allows it, so `euclid 3 8` reads `1, 2 &, 4` (the tresillo), `euclid 5 8` reads `1, 2, 2 &, 3 &, 4` (the cinquillo) and the bossa nova clave `euclid 5 16 6` reads `1, 1 a, 2 &, 3 &, 4 e`. Subdivisions with no standard syllables (quintuplets, septuplets) count their pulses as `2.3`, beat 2 pulse 3. `countingRow(pulses, beats)`, `spoken(onsets, pulses, beats)` and `countingChart(voices, pulses, beats)` are exported from `src/counting.ts`.
 
 ---
 
