@@ -42,3 +42,60 @@ export const grid = (a: number, b: number, steps: number): Grid => {
   }
   return { cycle, top: top.join(""), bottom: bottom.join(""), together: together.join(""), cycleStarts };
 };
+
+/** Least common multiple of any number of positive integers. */
+export const lcmAll = (ns: number[]): number => ns.reduce((acc, n) => lcm(acc, n), 1);
+
+/** Glyphs for up to four voices, in order. */
+export const GLYPHS = ["●", "○", "◆", "◇"] as const;
+
+export interface Layers {
+  /** Pulses in one bar: the least common multiple of the beat counts. */
+  cycle: number;
+  /** Pulses between attacks, per voice (cycle / beats). */
+  every: number[];
+  /** One row per voice across every bar, `|` between bars. */
+  rows: string[];
+  /** `!` where every voice attacks together, `:` where at least two do, space otherwise. */
+  together: string;
+  /** Per voice, whether it attacks on each pulse of one bar. */
+  hits: boolean[][];
+}
+
+/**
+ * The musical reading of "a against b": `beats[i]` evenly spaced attacks for voice i in the
+ * same bar. "3:4" is three notes in one voice against four in the other over a 12-pulse bar;
+ * "3:4:5" adds a third voice over 60 pulses. Prints `cycles` bars.
+ */
+export const layers = (beats: number[], cycles = 2): Layers => {
+  if (beats.length < 2 || beats.length > GLYPHS.length) throw new Error(`Give between 2 and ${GLYPHS.length} voices.`);
+  for (const b of beats) {
+    if (!Number.isInteger(b) || b <= 0) throw new Error("Beat counts must be positive integers.");
+  }
+  if (!Number.isInteger(cycles) || cycles <= 0) throw new Error("cycles must be a positive integer.");
+  const cycle = lcmAll(beats);
+  const every = beats.map((b) => cycle / b);
+  const hits = every.map((e) => Array.from({ length: cycle }, (_, t) => t % e === 0));
+  const rows = beats.map(() => [] as string[]);
+  const together: string[] = [];
+  for (let t = 0; t < cycles * cycle; t += 1) {
+    if (t > 0 && t % cycle === 0) {
+      rows.forEach((r) => r.push("|"));
+      together.push("|");
+    }
+    const p = t % cycle;
+    let count = 0;
+    hits.forEach((h, v) => {
+      rows[v]!.push(h[p] ? GLYPHS[v]! : "·");
+      if (h[p]) count += 1;
+    });
+    together.push(count === beats.length ? "!" : count >= 2 ? ":" : " ");
+  }
+  return { cycle, every, rows: rows.map((r) => r.join("")), together: together.join(""), hits };
+};
+
+/** Parse "3:4" or "3:4:5" into beat counts. */
+export const parseRatio = (raw: string): number[] => {
+  if (!/^\d+(:\d+)+$/.test(raw.trim())) throw new Error(`Expected beat counts like 3:4 or 3:4:5, got "${raw}".`);
+  return raw.trim().split(":").map(Number);
+};

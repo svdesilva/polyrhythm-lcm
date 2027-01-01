@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gcd, grid, lcm } from "../src/rhythm.js";
+import { gcd, grid, layers, lcm, lcmAll, parseRatio } from "../src/rhythm.js";
 
 test("gcd and lcm", () => {
   assert.equal(gcd(12, 18), 6);
@@ -29,4 +29,44 @@ test("rejects zero, negatives and fractions", () => {
   assert.throws(() => grid(0, 4, 8), /a must be/);
   assert.throws(() => grid(3, -1, 8), /b must be/);
   assert.throws(() => grid(3, 4, 2.5), /steps must be/);
+});
+
+test("3:4 puts three notes against four in a 12-pulse bar", () => {
+  const l = layers([3, 4], 1);
+  assert.equal(l.cycle, 12);
+  assert.deepEqual(l.every, [4, 3]);
+  assert.equal(l.rows[0], "●···●···●···");
+  assert.equal(l.rows[1], "○··○··○··○··");
+  assert.equal(l.together, "!           ");
+});
+
+test("three voices mark pulses where only some meet", () => {
+  const l = layers([2, 3, 6], 2);
+  assert.equal(l.cycle, 6);
+  assert.equal(l.rows[2], "◆◆◆◆◆◆|◆◆◆◆◆◆");
+  assert.equal(l.together, "! ::: |! ::: ");
+  assert.equal(l.hits.length, 3);
+  assert.equal(l.hits[0]!.filter(Boolean).length, 2);
+});
+
+test("layers agrees with grid when the reading is swapped", () => {
+  // a notes per bar means an attack every cycle / a pulses.
+  for (const [a, b] of [[3, 4], [2, 3], [5, 7], [4, 6]] as const) {
+    const l = layers([a, b], 2);
+    const g = grid(l.every[0]!, l.every[1]!, 2 * l.cycle);
+    if (g.cycle === l.cycle) {
+      assert.equal(l.rows[0], g.top);
+      assert.equal(l.rows[1], g.bottom);
+      assert.equal(l.together, g.together);
+    }
+  }
+});
+
+test("layers and parseRatio validate input", () => {
+  assert.deepEqual(parseRatio("3:4:5"), [3, 4, 5]);
+  assert.throws(() => parseRatio("3-4"), /like 3:4/);
+  assert.throws(() => layers([3]), /between 2 and 4/);
+  assert.throws(() => layers([3, 0]), /positive integers/);
+  assert.throws(() => layers([3, 4], 0), /cycles/);
+  assert.equal(lcmAll([3, 4, 5]), 60);
 });
