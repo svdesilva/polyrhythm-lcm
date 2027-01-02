@@ -2,13 +2,15 @@
   "name": "polyrhythm-lcm",
   "version": "0.1.0",
   "private": false,
-  "description": "ASCII polyrhythms from pulse math \u2014 LCM, attacks, and practice grids.",
+  "description": "ASCII polyrhythms from pulse math — LCM, attacks, and practice grids.",
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "lint": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
     "start": "tsx src/main.ts",
-    "test": "node --import tsx --test test/*.test.ts"
+    "test": "node --import tsx --test test/*.test.ts",
+    "test:site": "node --import tsx --test test/site/*.test.mjs",
+    "site": "python3 -m http.server 8080 --directory site"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
