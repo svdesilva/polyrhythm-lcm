@@ -13,12 +13,14 @@ export const grid = (a, b, steps) => {
   const top = [];
   const bottom = [];
   const together = [];
+  const resultant = [];
   const cycleStarts = [];
   for (let t = 0; t < steps; t += 1) {
     if (t > 0 && t % cycle === 0) {
       top.push("|");
       bottom.push("|");
       together.push("|");
+      resultant.push("|");
     }
     if (t % cycle === 0) cycleStarts.push(t);
     const hitA = t % a === 0;
@@ -26,8 +28,16 @@ export const grid = (a, b, steps) => {
     top.push(hitA ? "●" : "·");
     bottom.push(hitB ? "○" : "·");
     together.push(hitA && hitB ? "!" : " ");
+    resultant.push(hitA || hitB ? "◆" : "·");
   }
-  return { cycle, top: top.join(""), bottom: bottom.join(""), together: together.join(""), cycleStarts };
+  return {
+    cycle,
+    top: top.join(""),
+    bottom: bottom.join(""),
+    together: together.join(""),
+    resultant: resultant.join(""),
+    cycleStarts,
+  };
 };
 
 export const lcmAll = (ns) => ns.reduce((acc, n) => lcm(acc, n), 1);
