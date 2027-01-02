@@ -1,32 +1,46 @@
 /* Music math trio (tuning-math, polyrhythm-lcm, mod12-melody) on the SdS design system.
    sds.css carries the tokens and components; this file adds what the three instruments share.
    Glass and light: hairlines, soft inner glows, magenta for what is sounding, greys for the rest. */
-/* Site hue: lime. Every SdS site shares sds.css; each one tints the paper, glass,
-   halo, accent and its field of light with a hue of its own, so the sites stand apart. */
+/* Site hue: lime. Every SdS site shares sds.css; each one floods its background
+   gradient, paper, glass, accent and field of light with a hue of its own (plus a
+   neighbouring hue for depth), so the sites stand apart at a glance. */
 :root {
-  --paper: #0d0e1f;
-  --paper-2: #161729;
-  --rule: #2e3040;
-  --accent: #cbe27a;
-  --accent-soft: rgba(203, 226, 122, 0.14);
-  --focus: rgba(203, 226, 122, 0.6);
-  --halo-1: rgba(203, 226, 122, 0.14);
-  --halo-2: rgba(203, 226, 122, 0.07);
-  --glass-bg: linear-gradient(180deg, rgba(226, 239, 182, 0.075), rgba(203, 226, 122, 0.03));
-  --glass-border: rgba(229, 240, 188, 0.12);
-  --field-base: 238,246,212;
+  --paper: #191c25;
+  --paper-2: #23262f;
+  --rule: #3c4046;
+  --muted: #dadce0;
+  --accent: #d0e587;
+  --accent-soft: rgba(208, 229, 135, 0.16);
+  --focus: rgba(208, 229, 135, 0.6);
+  --halo-1: rgba(203, 226, 122, 0.36);
+  --halo-2: rgba(226, 197, 122, 0.24);
+  --halo-3: rgba(203, 226, 122, 0.16);
+  --glass-bg: linear-gradient(180deg, rgba(224, 238, 175, 0.09), rgba(203, 226, 122, 0.04));
+  --glass-border: rgba(226, 239, 182, 0.16);
+  --field-base: 233,243,199;
   --field-rose: 203,226,122;
 }
 :root[data-theme="light"] {
-  --paper: #ecebe3;
-  --paper-2: #f7f7f1;
-  --accent: #5a6f00;
-  --accent-soft: rgba(90, 111, 0, 0.1);
-  --focus: rgba(90, 111, 0, 0.5);
-  --halo-1: rgba(90, 111, 0, 0.1);
-  --halo-2: rgba(90, 111, 0, 0.05);
-  --field-base: 43,51,22;
+  --paper: #e4e4d6;
+  --paper-2: #f3f3eb;
+  --muted: #50514b;
+  --accent: #465700;
+  --accent-soft: rgba(70, 87, 0, 0.12);
+  --focus: rgba(70, 87, 0, 0.5);
+  --halo-1: rgba(90, 111, 0, 0.24);
+  --halo-2: rgba(111, 76, 0, 0.16);
+  --halo-3: rgba(90, 111, 0, 0.1);
+  --field-base: 50,61,18;
   --field-rose: 90,111,0;
+}
+/* The light behind the glass fills the whole viewport, not just the top. */
+body::before {
+  inset: 0;
+  height: auto;
+  background:
+    radial-gradient(75% 60% at 88% -5%, var(--halo-1), transparent 72%),
+    radial-gradient(60% 55% at -5% 35%, var(--halo-2), transparent 70%),
+    radial-gradient(80% 60% at 60% 110%, var(--halo-3), transparent 72%);
 }
 
 :root {
