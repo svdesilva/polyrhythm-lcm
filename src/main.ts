@@ -1,9 +1,11 @@
 import { euclidean, intervals, onsets, rotate, show } from "./euclidean.js";
-import { GLYPHS, grid, layers, lcm, parseRatio, resultant } from "./rhythm.js";
+import { GLYPHS, VOICE_MARKS, layers, lcmAll, parseRatio, polyGrid, resultant } from "./rhythm.js";
 
 const USAGE = [
   "Usage:",
   "  polyrhythm-lcm <a> <b> [steps]        voice A every a pulses against voice B every b pulses, two full cycles by default",
+  "  polyrhythm-lcm pulses <a>:<b>:<c>... [steps]",
+  "                                        three or more voices by pulse period, e.g. pulses 3:4:5",
   "  polyrhythm-lcm <a:b[:c]> [bars]       a notes against b (against c) in the same bar",
   "  polyrhythm-lcm euclid <k> <n> [rot]   k onsets spread evenly over n pulses, rotated left by rot",
 ].join("\n");
@@ -12,26 +14,43 @@ const toInts = (raw: string[]): number[] => raw.map((x) => Number(x));
 
 const isPositiveInt = (n: number): boolean => Number.isFinite(n) && n > 0 && Number.isInteger(n);
 
-const printGrid = (args: string[]): void => {
+/** The voices and the optional step count from `a b [steps]` or `pulses a:b:c... [steps]`. */
+const parseVoices = (args: string[]): { voices: number[]; steps: string | undefined } => {
+  if (args[0] === "pulses") {
+    if (args[1] === undefined || !args[1].includes(":")) throw new Error(USAGE);
+    return { voices: toInts(args[1].split(":")), steps: args[2] };
+  }
   const [a = 3, b = 4] = toInts(args.slice(0, 2));
-  if (![a, b].every(isPositiveInt)) throw new Error(`Positive integers only.\n${USAGE}`);
+  return { voices: [a, b], steps: args[2] };
+};
+
+const printGrid = (args: string[]): void => {
+  const { voices, steps: rawSteps } = parseVoices(args);
+  if (voices.length < 2 || voices.length > VOICE_MARKS.length || !voices.every(isPositiveInt)) throw new Error(`Positive integers only.\n${USAGE}`);
   // By default show two full cycles, so the repeat is visible.
-  const steps = args[2] === undefined ? 2 * lcm(a, b) : Number(args[2]);
+  const steps = rawSteps === undefined ? 2 * lcmAll(voices) : Number(rawSteps);
   if (!isPositiveInt(steps)) throw new Error(`Positive integers only.\n${USAGE}`);
-  const g = grid(a, b, steps);
+  const g = polyGrid(voices, steps);
+  const names = voices.map((_, i) => String.fromCharCode(65 + i)); // A, B, C...
+  const legend = [
+    ...(voices.length === 2
+      ? ["● top voice", "○ bottom voice", "! simultaneous attack"]
+      : [...voices.map((_, i) => `${VOICE_MARKS[i]} voice ${names[i]}`), "! all voices", "2 two voices (3 three...)"]),
+    `◆ resultant (${voices.length === 2 ? "either" : "any"} voice)`,
+    "| new cycle",
+  ];
   const lines = [
-    `Polyrhythm ${a} against ${b} (LCM cycle = ${g.cycle} pulses)`,
+    `Polyrhythm ${voices.join(" against ")} (LCM cycle = ${g.cycle} pulses)`,
     "",
-    "● top voice  ·  ○ bottom voice  ·  ! simultaneous attack  ·  ◆ resultant (either voice)  ·  | new cycle",
+    legend.join("  ·  "),
     "",
-    `A : ${g.top}`,
-    `B : ${g.bottom}`,
+    ...g.rows.map((row, i) => `${names[i]} : ${row}`),
     `! : ${g.together}`,
     `R : ${g.resultant}`,
     "",
-    `Resultant rhythm (pulses between attacks, one cycle): ${resultant(a, b).join("-")}`,
+    `Resultant rhythm (pulses between attacks, one cycle): ${resultant(...voices).join("-")}`,
     "",
-    "Why LCM matters: simultaneous attacks occur every lcm(a,b) pulses — the mathematical 'bar length' of the pattern.",
+    `Why LCM matters: all ${voices.length === 2 ? "" : voices.length + " "}voices attack together every lcm(${voices.join(", ")}) pulses — the mathematical 'bar length' of the pattern.`,
   ];
   console.log(lines.join("\n"));
 };
@@ -80,7 +99,7 @@ const printEuclid = (args: string[]): void => {
 const main = (): void => {
   const args = process.argv.slice(2);
   if (args[0] === "euclid") printEuclid(args.slice(1));
-  else if (args[0]?.includes(":")) printBeats(args);
+  else if (args[0] !== "pulses" && args[0]?.includes(":")) printBeats(args);
   else printGrid(args);
 };
 
