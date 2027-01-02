@@ -15,29 +15,7 @@ npm install
 npm run start -- 3 4 24
 ```
 
-Arguments: `<a> <b> [steps]`, `<a:b[:c]> [bars]`, `pulses <a>:<b>:<c>... [steps]` for three or more voices by pulse period, or `euclid <k> <n> [rotation]` (see below). Without `steps` it prints two full cycles, with `|` marking where each cycle starts again. Run `npm test` for the unit tests.
-
-### Beats against beats
-
-The musical reading of "3 against 4" is three evenly spaced notes against four in the same bar. Write it with colons, and add a third voice if you like:
-
-```bash
-npm run start -- 3:4        # two bars of 3 against 4 over a 12-pulse bar
-npm run start -- 3:4:5 1    # one bar of three voices over lcm(3, 4, 5) = 60 pulses
-```
-
-```
-Polyrhythm 3 against 4 (bar = lcm = 12 pulses)
-
-● A: 3 per bar, every 4 pulses  ·  ○ B: 4 per bar, every 3 pulses
-! both together  ·  | new bar
-
-A : ●···●···●···|●···●···●···
-B : ○··○··○··○··|○··○··○··○··
-! : !           |!
-```
-
-With three or more voices, `:` marks pulses where some but not all voices meet.
+Arguments: `<a> <b> [steps]`, `<a:b[:c]> [bars]`, `pulses <a>:<b>:<c>... [steps]` for three or more voices by pulse period, or `euclid <k> <n> [rotation]` (see below). Without `steps` it prints two full cycles, with `|` marking where each cycle starts again. Add `--midi <file>` to any of them to get a MIDI file as well. Run `npm test` for the unit tests.
 
 ---
 
@@ -106,6 +84,23 @@ Durations between onsets: 3-3-2
 ```
 
 The optional rotation starts the cycle on a later pulse, which is how many related rhythms turn out to be the same necklace heard from a different downbeat: `euclid 5 16 6` prints the bossa nova clave, `●··●··●···●··●··` (3-3-4-3-3). The gaps between onsets only ever take two neighbouring values, `floor(n/k)` and `ceil(n/k)`, which is what "maximally even" means.
+
+---
+
+## MIDI export
+
+Add `--midi <file.mid>` to any command and the pattern is also written as a Standard MIDI File, ready to drop onto a drum rack. One cycle is one bar of 4/4, so 3:4 lands as quarter notes against quarter-note triplets, E(3,8) as eighth notes and E(5,16) as sixteenths. Voices go on the drum channel as General MIDI kit notes (kick, snare, closed hat, open hat...), the downbeat of every bar is accented, and the track ends on the final barline so the clip loops cleanly.
+
+```bash
+npm run start -- 3 4 --midi three-four.mid
+npm run start -- euclid 5 16 6 --midi bossa.mid --bpm 96 --bars 4
+```
+
+```text
+Wrote three-four.mid: 2 bars of 4/4 at 120 bpm, 12 pulses per bar (0.167 s each, 2.00 s per cycle), 14 notes on the drum channel.
+```
+
+`--bpm` sets the tempo (default 120) and `--bars` how many times the cycle repeats (default 2). The writer is `toMidi(voices, options)` in `src/midi.ts`, a format 0 file written by hand with no dependencies; `readMidi(bytes)` reads it back (running status included) and is what the tests use to check that every file has exactly one note-on per onset, at the right tick, and a tempo and time signature a DAW will honour.
 
 ---
 
