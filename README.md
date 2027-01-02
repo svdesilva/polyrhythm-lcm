@@ -17,6 +17,28 @@ npm run start -- 3 4 24
 
 Arguments: `<a> <b> [steps]`, `<a:b[:c]> [bars]`, `pulses <a>:<b>:<c>... [steps]` for three or more voices by pulse period, `euclid <k> <n> [rotation]` or `necklace <a> [<b>]` (see below). Without `steps` it prints two full cycles, with `|` marking where each cycle starts again. Add `--midi <file>` to any of them to get a MIDI file as well, and `--beats <n>` to choose how the counting chart divides the cycle. Run `npm test` for the unit tests.
 
+### Beats against beats
+
+The musical reading of "3 against 4" is three evenly spaced notes against four in the same bar. Write it with colons, and add a third voice if you like:
+
+```bash
+npm run start -- 3:4        # two bars of 3 against 4 over a 12-pulse bar
+npm run start -- 3:4:5 1    # one bar of three voices over lcm(3, 4, 5) = 60 pulses
+```
+
+```
+Polyrhythm 3 against 4 (bar = lcm = 12 pulses)
+
+● A: 3 per bar, every 4 pulses  ·  ○ B: 4 per bar, every 3 pulses
+! both together  ·  | new bar
+
+A : ●···●···●···|●···●···●···
+B : ○··○··○··○··|○··○··○··○··
+! : !           |!
+```
+
+With three or more voices, `:` marks pulses where some but not all voices meet.
+
 ---
 
 ## Resultant rhythm
