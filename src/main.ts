@@ -148,9 +148,13 @@ const printBeats = (args: string[], options: Options): void => {
     ...l.rows.map((r, i) => `${names[i]} : ${r}`),
     `! : ${l.together}`,
   ];
+  const voiceOnsets = l.hits.map((h) => h.flatMap((hit, p) => (hit ? [p] : [])));
+  // By default the voice with the most notes per bar marks the beat and the others are spoken against it.
+  const beats = options.beats ?? Math.max(...counts);
+  lines.push(...countingLines(counts.map((_, i) => ({ name: names[i]!, mark: GLYPHS[i]!, onsets: voiceOnsets[i]! })), l.cycle, beats));
   console.log(lines.join("\n"));
   exportMidi(
-    l.hits.map((h, i) => ({ note: DRUM_NOTES[i]!, onsets: h.flatMap((hit, p) => (hit ? [p] : [])) })),
+    counts.map((_, i) => ({ note: DRUM_NOTES[i]!, onsets: voiceOnsets[i]! })),
     l.cycle,
     options,
   );
