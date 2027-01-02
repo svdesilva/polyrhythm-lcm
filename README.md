@@ -1,5 +1,7 @@
 # Polyrhythm LCM
 
+**[Try it in your browser →](https://polyrhythm-lcm.netlify.app/)** A polyrhythm player: pick 3 against 4 (or add a third voice), watch the rings and lanes, see where the attacks coincide, and hear it with three synthesized percussion sounds. *(Suggested Netlify address; it may differ if the name was taken.)*
+
 Classical rhythm games are often **polyrhythm games**: two periodic patterns share a timeline, and the ear waits for the **coincidences**.
 
 The coincidence schedule is pure arithmetic: attacks align every **lcm(a, b)** pulses (for simple periodic grids). This CLI prints a tiny ASCII “score” for practicing **a against b** (defaults: 3 vs 4).
@@ -13,7 +15,29 @@ npm install
 npm run start -- 3 4 24
 ```
 
-Arguments: `<a> <b> [steps]`, or `euclid <k> <n> [rotation]` (see below). Without `steps` it prints two full cycles, with `|` marking where each cycle starts again. Run `npm test` for the unit tests.
+Arguments: `<a> <b> [steps]`, `<a:b[:c]> [bars]`, or `euclid <k> <n> [rotation]` (see below). Without `steps` it prints two full cycles, with `|` marking where each cycle starts again. Run `npm test` for the unit tests.
+
+### Beats against beats
+
+The musical reading of "3 against 4" is three evenly spaced notes against four in the same bar. Write it with colons, and add a third voice if you like:
+
+```bash
+npm run start -- 3:4        # two bars of 3 against 4 over a 12-pulse bar
+npm run start -- 3:4:5 1    # one bar of three voices over lcm(3, 4, 5) = 60 pulses
+```
+
+```
+Polyrhythm 3 against 4 (bar = lcm = 12 pulses)
+
+● A: 3 per bar, every 4 pulses  ·  ○ B: 4 per bar, every 3 pulses
+! both together  ·  | new bar
+
+A : ●···●···●···|●···●···●···
+B : ○··○··○··○··|○··○··○··○··
+! : !           |!
+```
+
+With three or more voices, `:` marks pulses where some but not all voices meet.
 
 ---
 
@@ -64,9 +88,22 @@ The optional rotation starts the cycle on a later pulse, which is how many relat
 
 ## Classical breadcrumbs (not exhaustive)
 
-- **Hemiolia** — the feeling of 3 inside 2 (or 3:2 overlays) shows up all over Baroque dance rhythm.
+- **Hemiola** — the feeling of 3 inside 2 (or 3:2 overlays) shows up all over Baroque dance rhythm.
 - **Schumann’s manic tuplets** — not “classical classical,” but the same math: independent periodicities that refuse to line up politely.
 - **Conducting nightmares** — lcm is why the downbeat returns when it returns.
+
+---
+
+## Website
+
+The player in [`site/`](site/) is plain HTML, CSS and JavaScript with no build step. [`site/rhythm.js`](site/rhythm.js) is a browser port of [`src/rhythm.ts`](src/rhythm.ts) plus the pulse clock that drives playback; `npm run test:site` checks the port prints exactly what the CLI prints and that the clock never drifts, skips or repeats a pulse.
+
+```bash
+npm run site        # serves site/ on http://localhost:8080
+npm run test:site
+```
+
+Timing comes from a lookahead scheduler on the Web Audio clock (wake every 25 ms, book 120 ms ahead), not from `setInterval`. Sounds are synthesized, start only when you press play, and, where supported, use an *ambient* audio session so they mix with music you are already playing. Netlify deploys it from [`netlify.toml`](netlify.toml): publish directory `site`, no build command.
 
 ---
 
