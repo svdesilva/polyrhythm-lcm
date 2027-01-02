@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { countingChart, defaultBeats, subdivisionName } from "./counting.js";
 import { euclidean, intervals, onsets, rotate, show } from "./euclidean.js";
+import { canonical, canonicalRotation, compare, isEuclidean, mirror, parsePattern } from "./necklace.js";
 import { DRUM_NOTES, type MidiVoice, toMidi } from "./midi.js";
 import { GLYPHS, VOICE_MARKS, layers, lcmAll, parseRatio, polyGrid, resultant } from "./rhythm.js";
 
@@ -11,6 +12,8 @@ const USAGE = [
   "                                        three or more voices by pulse period, e.g. pulses 3:4:5",
   "  polyrhythm-lcm <a:b[:c]> [bars]       a notes against b (against c) in the same bar",
   "  polyrhythm-lcm euclid <k> <n> [rot]   k onsets spread evenly over n pulses, rotated left by rot",
+  "  polyrhythm-lcm necklace <a> [<b>]     a rhythm's canonical rotation, and whether b is the same necklace",
+  "                                        (patterns as x..x..x., durations 3-3-2, or E(3,8))",
   "",
   "Options (any command):",
   "  --midi <file.mid>   also write the pattern as a MIDI file, one cycle per bar of 4/4",
@@ -176,9 +179,36 @@ const printEuclid = (args: string[], options: Options): void => {
   exportMidi([{ note: DRUM_NOTES[0]!, onsets: onsets(pattern) }], n, options);
 };
 
+const describePattern = (name: string, p: boolean[]): string[] => [
+  `${name} : ${show(p, "●", "·")}   durations ${intervals(p).join("-") || "none"}, ${onsets(p).length} onsets in ${p.length} pulses` +
+    `${isEuclidean(p) ? `, Euclidean E(${onsets(p).length},${p.length})` : ""}`,
+  `    canonical rotation ${show(canonical(p), "●", "·")} (start at pulse ${canonicalRotation(p)})`,
+];
+
+/** `necklace <a> [<b>]`: canonical forms, and how two rhythms relate under rotation and reflection. */
+const printNecklace = (args: string[]): void => {
+  if (args.length < 1 || args.length > 2) throw new Error(USAGE);
+  const a = parsePattern(args[0]!);
+  const lines = ["● onset  ·  rest", "", ...describePattern("A", a)];
+  if (args.length === 1) {
+    const c = compare(a, a);
+    lines.push("", c.symmetric[0] ? "Reads the same backwards (its mirror is a rotation of itself)." : `Mirror image: ${show(mirror(a), "●", "·")}, a different necklace.`);
+  } else {
+    const b = parsePattern(args[1]!);
+    lines.push(...describePattern("B", b), "");
+    const c = compare(a, b);
+    if (c.relation === "identical") lines.push("Identical patterns.");
+    else if (c.relation === "rotation") lines.push(`Same necklace: B is A heard from pulse ${c.rotation} (rotated left by ${c.rotation}).`);
+    else if (c.relation === "reflection") lines.push(`Same bracelet, different necklace: B is A played backwards (then rotated left by ${c.mirrorRotation}).`);
+    else lines.push(a.length === b.length ? "Different necklaces: no rotation or reflection of A gives B." : `Different grids (${a.length} and ${b.length} pulses).`);
+  }
+  console.log(lines.join("\n"));
+};
+
 const main = (): void => {
   const { positional: args, options } = parseOptions(process.argv.slice(2));
   if (args[0] === "euclid") printEuclid(args.slice(1), options);
+  else if (args[0] === "necklace") printNecklace(args.slice(1));
   else if (args[0] !== "pulses" && args[0]?.includes(":")) printBeats(args, options);
   else printGrid(args, options);
 };
